@@ -26,7 +26,7 @@ export const Dashboard = () => {
         </button>
       </div>
 
-      {/* The three launch numbers — from what the app reports (/api/events). */}
+      {/* The launch numbers — from what the app reports (/api/events). */}
       <div className="tiles">
         <Tile
           label="Finished onboarding"
@@ -42,6 +42,11 @@ export const Dashboard = () => {
           label="Picks watched"
           value={percent(launch.pickAcceptance)}
           sub={`${launch.pickAcceptance.part} of ${launch.pickAcceptance.whole} who picked a film for tonight`}
+        />
+        <Tile
+          label="Picks loved"
+          value={percent(launch.picksLoved)}
+          sub={`${launch.picksLoved.part} of ${launch.picksLoved.whole} tiered picks landed in S or A`}
         />
         <Tile
           label="Back after a week"
@@ -90,6 +95,87 @@ export const Dashboard = () => {
             </tbody>
           </table>
         </div>
+      </div>
+
+      {/* The taste system: how the morning question gets answered, and how
+          the picks land once tiered (last 30 days). */}
+      <div className="card">
+        <h2>Taste: the morning question and the picks</h2>
+        <div className="table-wrap">
+          <table className="table">
+            <thead>
+              <tr>
+                <th>Last 30 days</th>
+                <th className="num">Times</th>
+                <th className="num">Share</th>
+              </tr>
+            </thead>
+            <tbody>
+              {[
+                ["Morning question", [
+                  ["Answered in one tap", launch.morning.quick],
+                  ["Opened the exact-tier slider", launch.morning.slider],
+                  ["Dismissed", launch.morning.dismissed],
+                ]],
+                ["Tiered picks", [
+                  ["Loved (S or A)", launch.pickTiers.high],
+                  ["Fine (B or C)", launch.pickTiers.mid],
+                  ["Not for them (D or F)", launch.pickTiers.low],
+                ]],
+              ].map(([group, rows]) => {
+                const total = rows.reduce((sum, [, value]) => sum + value, 0);
+                return rows.map(([label, value], index) => (
+                  <tr key={label}>
+                    <td>{index === 0 ? <strong>{group}: </strong> : null}{label}</td>
+                    <td className="num">{number(value)}</td>
+                    <td className="num">{percent({ rate: total ? value / total : null })}</td>
+                  </tr>
+                ));
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* Picks by why they were suggested — what each kind led to, ignored
+          ones included (none after 3 days). Taste picks are the engine's
+          own grade; watchlist picks are loved anyway. */}
+      <div className="card">
+        <h2>Picks by type (last 30 days)</h2>
+        {launch.picksBySource.length === 0 ? (
+          <p className="muted">No picks taken yet.</p>
+        ) : (
+          <div className="table-wrap">
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>Why it was suggested</th>
+                  <th className="num">Taken</th>
+                  <th className="num">Loved</th>
+                  <th className="num">Fine</th>
+                  <th className="num">Not for them</th>
+                  <th className="num">Didn't watch</th>
+                  <th className="num">Dismissed</th>
+                  <th className="num">Ignored</th>
+                  <th className="num">Hand-tagged DNA</th>
+                </tr>
+              </thead>
+              <tbody>
+                {launch.picksBySource.map((row) => (
+                  <tr key={row.source}>
+                    <td>{row.source}</td>
+                    <td className="num">{number(row.taken)}</td>
+                    {["loved", "fine", "not", "notWatched", "dismissed", "ignored", "handDna"].map((key) => (
+                      <td key={key} className="num">
+                        {number(row[key])} <span className="muted">{percent({ rate: row.taken ? row[key] / row.taken : null })}</span>
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
 
       <div className="tiles">
